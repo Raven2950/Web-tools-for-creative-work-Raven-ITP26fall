@@ -1412,8 +1412,9 @@ document.addEventListener('paste', (e) => {
   if (e.target && /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
   const dt = e.clipboardData; if (!dt) return;
   const files = [...dt.items].filter((i) => i.kind === 'file' && /^image\//.test(i.type)).map((i) => i.getAsFile());
-  if (!files.length) { if (linkFrom(dt)) toast('That was a link, not the image. On the pin, right-click the picture → Copy image.', 3800); return; }
+  if (!files.length) { if (linkFrom(dt)) linkHint(linkFrom(dt)); return; }
   e.preventDefault();
+  hideLinkHint();
   toast('Pasting…');
   importImages(files, { url: linkFrom(dt) });
 });
@@ -1431,9 +1432,10 @@ document.addEventListener('drop', (e) => {
   window.__dropTypes = [...dt.types].join(', ') || 'none';
   let files = [...dt.files].filter((f) => /^image\//.test(f.type) || !f.type || /\.(png|jpe?g|gif|webp|heic|tiff?)$/i.test(f.name || ''));
   if (!files.length && dt.items) files = [...dt.items].filter((i) => i.kind === 'file').map((i) => i.getAsFile()).filter((f) => f && (/^image\//.test(f.type) || /\.(png|jpe?g|gif|webp|tiff?)$/i.test(f.name || '')));
-  if (!files.length && !linkFrom(dt)) { e.preventDefault(); toast('That did not come through as an image. Right-click the picture → Copy image, then ⌘V here. [' + window.__dropTypes + ']', 6000); return; }
+  if (!files.length && !linkFrom(dt)) { e.preventDefault(); toast('That did not come through as an image. Right-click the picture → Copy Image, then paste here.', 4000); return; }
   e.preventDefault();
   if (!files.length) { importFromLink(linkFrom(dt)); return; }
+  hideLinkHint();
   importImages(files, { url: linkFrom(dt) });
 });
 // dragging a picture from another tab (e.g. Pinterest) only hands over its address: load the picture from it
@@ -1442,6 +1444,7 @@ function loadCors(u) {
 }
 async function importFromLink(u) {
   if (!u) return;
+  if (/pinimg\.com|pinterest\./.test(u)) { linkHint(u); return; }
   toast('Fetching the image…');
   let file = null;
   try {
@@ -1455,7 +1458,37 @@ async function importFromLink(u) {
     try { const r = await fetch(u, { mode: 'cors', referrerPolicy: 'no-referrer' }); const bl = await r.blob(); if (/^image\//.test(bl.type)) file = new File([bl], 'web', { type: bl.type }); } catch (e2) { window.__dropWhy += ' fetch:' + (e2 && e2.name || '?'); }
   }
   if (file) { importImages([file], { url: u }); return; }
-  toast('Only the link came through. Right-click the picture → Copy image, then ⌘V here. Or save it to your desktop and drag the file in. [' + (window.__dropTypes || '') + ' · ' + (window.__dropWhy || '') + ']', 7000);
+  linkHint(u);
+}
+// Only a link arrived (browsers hand over just the address when you drag a picture between tabs,
+// and sites like Pinterest don't let other pages read their images). Show the picture and two steps.
+const IS_MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+function hideLinkHint() { const h = $('#linkHint'); if (h) h.hidden = true; }
+function linkHint(u) {
+  let h = $('#linkHint');
+  if (!h) {
+    const st = document.createElement('style');
+    st.textContent = '#linkHint{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) rotate(-.6deg);z-index:85;width:min(calc(100% - 32px),340px);padding:16px 16px 14px;display:grid;grid-template-columns:76px 1fr;gap:14px;align-items:center}' +
+      '@media (max-width:600px){#linkHint{bottom:calc(96px + env(safe-area-inset-bottom,0px))}}#linkHint[hidden]{display:none}#linkHint .lh-pic{width:76px;height:76px;object-fit:cover;display:block;background:#eee;filter:grayscale(.15)}' +
+      '#linkHint .lh-pic[hidden]+ol{grid-column:1/-1}#linkHint ol{margin:0;padding:0 40px 0 0;list-style:none;display:grid;gap:9px;font:500 14px/1.3 var(--f-body)}' +
+      '#linkHint li{display:flex;gap:8px;align-items:baseline}#linkHint li>i{font:700 12px var(--f-body);font-style:normal;min-width:18px;height:18px;display:inline-grid;place-items:center;border:1.5px solid var(--ink);border-radius:50%}' +
+      '#linkHint kbd{font:600 12px var(--f-body);border:1px solid var(--ink);border-bottom-width:2px;padding:0 5px;border-radius:3px;background:#fff}' +
+      '@media (prefers-reduced-motion:no-preference){#linkHint:not([hidden]){animation:lhIn .22s ease-out}@keyframes lhIn{from{opacity:0;transform:translate(-50%,14px) rotate(-.6deg)}}}';
+    document.head.appendChild(st);
+    h = document.createElement('div');
+    h.id = 'linkHint'; h.className = 'tour-card'; h.setAttribute('role', 'status'); h.hidden = true;
+    h.innerHTML = '<button class="btn ib small tour-x" type="button" title="Close" aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>' +
+      '<img class="lh-pic" alt="" referrerpolicy="no-referrer">' +
+      '<ol><li><i>1</i><span>Right-click the picture → <b>Copy Image</b></span></li>' +
+      '<li><i>2</i><span><kbd>' + (IS_MAC ? '⌘' : 'Ctrl') + '</kbd> <kbd>V</kbd> here</span></li></ol>';
+    h.querySelector('button').addEventListener('click', hideLinkHint);
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hideLinkHint(); });
+    document.body.appendChild(h);
+  }
+  const pic = h.querySelector('.lh-pic');
+  pic.hidden = false; pic.onerror = () => { pic.hidden = true; };
+  pic.src = u;
+  h.hidden = false;
 }
 
 function makeSampleReceipt() {
