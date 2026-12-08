@@ -7,6 +7,7 @@
 </head>
 <body>
 <title>Found Type</title>
+<meta name="claude:search" content="A black-and-white collage tool for found lettering. Add photos of printed words, cut out single words or phrases, keep them in a scrap box that remembers where each came from, and arrange them on a taped paper desk to make poems and journal pages. Feels like a photocopied zine with masking tape.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -984,6 +985,17 @@ body.desk-zoomed #view-compose { overflow-x: auto; }
 #splash .land canvas { display: block; width: 100%; height: auto; }
 #splash .sp-skip { position: absolute; top: max(14px, env(safe-area-inset-top, 0px)); right: max(14px, env(safe-area-inset-right, 0px)); z-index: 6; width: 40px; height: 40px; border-radius: 50%; border: 1.5px solid #141414; background: #f4f2ec; color: #141414; display: grid; place-items: center; cursor: pointer; padding: 0; }
 #splash .sp-skip svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; }
+
+/* v30: collecting lists = journal styles with a numbered sample page */
+.w-ref { position: relative; cursor: zoom-in; margin: 2px 0 4px; }
+.w-ref canvas { display: block; width: 100% !important; height: auto !important; border: 1px solid var(--line); }
+.w-ref .pin { position: absolute; width: 24px; height: 24px; margin: -12px 0 0 -12px; border-radius: 50%; background: #c4473a; color: #fff; font: 700 12px/24px var(--f-body); text-align: center; box-shadow: 0 0 0 3px #fff; transition: transform .15s; pointer-events: none; }
+.w-ref .pin.on { transform: scale(1.35); }
+.w-list li .w-box.num { font: 700 12px/20px var(--f-body); color: var(--ink); }
+.w-list li.on .w-label { text-decoration: underline; text-decoration-color: #c4473a; text-decoration-thickness: 2px; }
+.wanted .chips .grp { flex-basis: 100%; height: 0; }
+#refZoom { position: fixed; inset: 0; z-index: 9000; background: rgba(20,20,20,.72); display: grid; place-items: center; padding: 20px; cursor: zoom-out; }
+#refZoom canvas { max-height: 88vh; width: auto !important; max-width: 100%; height: auto !important; }
 </style>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -2593,6 +2605,29 @@ const RX_NUM = /\d/, RX_CJK = /[㐀-鿿]/, RX_LATIN = /[A-Za-z]/, RX_Q = /\b(why
 function pieceKind(p) { const t = (p && p.text) || ''; if (RX_NUM.test(t) && !/[A-Za-z㐀-鿿]{3,}/.test(t)) return 'number'; return 'word'; }
 const countText = (re) => (ps) => ps.filter((p) => p.text && re.test(p.text)).length;
 const RECIPES = {
+  day: { name: 'Day page', tag: 'one day', slots: [], bg() {}, wanted: [
+    { id: 't', kind: 'number', label: 'Numbers for the date', where: 'tickets, receipts, calendars', need: 2, auto: countText(RX_NUM) },
+    { id: 'p', kind: 'phrase', label: '4–6 short phrases', where: 'book covers, menus, packaging', need: 4, auto: (ps) => ps.filter((p) => p.text && /\S+\s+\S+/.test(p.text) && !RX_NUM.test(p.text)).length },
+    { id: 'i', kind: 'photo', label: '1–2 photos from the day', where: 'your camera roll', need: 1, auto: () => state.sources.length },
+    { id: 'k', kind: 'ticket', label: '1 ticket or receipt', where: 'your pocket, your bag', need: 1 } ] },
+  week: { name: 'Week spread', tag: 'one week', slots: [], bg() {}, wanted: [
+    { id: 'd', kind: 'word', label: 'Day names or dates', where: 'calendars, timetables', need: 1 },
+    { id: 'o', kind: 'object', label: '3 cut-out objects', where: 'catalogues, magazines, product photos', need: 3 },
+    { id: 'w', kind: 'title', label: '1 word for the week', where: 'headlines, posters', need: 1 } ] },
+  outing: { name: 'Outing', tag: 'a day out', slots: [], bg() {}, wanted: [
+    { id: 't', kind: 'title', label: '1 place name, big', where: 'signs, brochures, maps', need: 1 },
+    { id: 'k', kind: 'ticket', label: '2 tickets or receipts', where: 'entry tickets, cafe receipts', need: 2 },
+    { id: 'm', kind: 'map', label: '1 map or floor plan', where: 'leaflets, station maps', need: 1 },
+    { id: 'n', kind: 'number', label: '1 time or price', where: 'receipts, opening hours', need: 1, auto: countText(RX_NUM) } ] },
+  letters: { name: 'Cut letters', tag: 'a ransom-style sentence', slots: [], bg() {}, wanted: [
+    { id: 'l', kind: 'word', label: '15–25 single letters', where: 'big headlines, posters, packaging', need: 15, auto: (ps) => ps.filter((p) => p.text && p.text.trim().length === 1).length },
+    { id: 'c', kind: 'color', label: 'Letters in 3+ colours', where: 'candy wrappers, magazine covers', need: 1 } ] },
+  strips: { name: 'Strip poem', tag: 'a poem from cut lines', slots: [], bg() {}, wanted: [
+    { id: 's', kind: 'phrase', label: '6–9 lines of 1–6 words', where: 'old books, magazines, leaflets', need: 6, auto: (ps) => ps.length },
+    { id: 'b', kind: 'paper', label: '1 coloured paper to glue on', where: 'envelopes, paper bags, book covers', need: 1 } ] },
+  circle: { name: 'Circled page', tag: 'a page of circled words', slots: [], bg() {}, wanted: [
+    { id: 'g', kind: 'page', label: '1 full page of text', where: 'a book page, a flyer, a letter', need: 1, auto: () => state.sources.length },
+    { id: 'c', kind: 'word', label: '4–6 words to circle', where: 'decide while you read', need: 4 } ] },
   mixtape: {
     name: 'Mixtape', tag: 'a cassette track list',
     slots: (() => {
@@ -2744,7 +2779,8 @@ function shipTag(g, cx, cy, w, h, rot, seed) {
 }
 
 function rr(g, x, y, w, h, r) { g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); }
-const listRecipe = () => RECIPES[state.board.recipe] || null;
+const LIST_IDS = ['day', 'week', 'outing', 'letters', 'strips', 'circle'];
+const listRecipe = () => (LIST_IDS.includes(state.board.recipe) && RECIPES[state.board.recipe]) || null;
 const curRecipe = () => null; // the desk no longer uses page templates
 function slotFilled(i) { return state.board.items.some((it) => it.slot === i); }
 function drawRecipeAfter(g, rc, opts) {
@@ -2924,12 +2960,262 @@ function applyRecipe(id) {
   selItem = null; saveBoard(); renderRecipeUI(); renderSelTools(); drawBoard();
 }
 
+/* Sample journal-collage pages for the collecting lists (round 2). Drawn procedurally, no outside images. */
+const REF = (() => {
+  const W = 600, H = 800;
+  const C = { page: '#f4efe3', sage: '#c8d2b6', butter: '#f0e2a2', blue: '#bccbd9', blush: '#ecc8c1', kraft: '#c9a67a', lilac: '#d3c6e0', ink: '#1d1c1a', red: '#c4473a', label: '#7c8899', white: '#fffdf8' };
+  const FN = { grot: '400 X "Archivo Black", sans-serif', sans: '700 X Inter, sans-serif', serif: '700 X "Libre Caslon Text", serif', ital: 'italic 400 X "Libre Caslon Text", serif', type: '400 X "Special Elite", monospace', mono: '500 X "IBM Plex Mono", monospace', hand: '500 X Caveat, cursive', handb: '700 X Caveat, cursive' };
+  const f = (k, px) => FN[k].replace('X', px + 'px');
+  let sd = 1; const R = () => (sd = sd * 16807 % 2147483647) / 2147483647;
+  const rot = (g, x, y, a, fn) => { g.save(); g.translate(x, y); g.rotate(a); fn(); g.restore(); };
+  function grain(g, n) { for (let i = 0; i < (n || 1600); i++) { g.fillStyle = `rgba(60,40,20,${R() * .05})`; g.fillRect(R() * W, R() * H, 1, 1); } }
+  function bg(g, col) { g.fillStyle = col || C.page; g.fillRect(0, 0, W, H); grain(g); }
+  function edge(g, w, h, torn) {
+    g.beginPath(); g.moveTo(-w / 2, -h / 2);
+    const j = (a) => torn ? (R() - .5) * a : (R() - .5) * .8;
+    for (let x = -w / 2; x <= w / 2; x += 7) g.lineTo(x, -h / 2 + j(5));
+    for (let y = -h / 2; y <= h / 2; y += 7) g.lineTo(w / 2 + j(3), y);
+    for (let x = w / 2; x >= -w / 2; x -= 7) g.lineTo(x, h / 2 + j(5));
+    for (let y = h / 2; y >= -h / 2; y -= 7) g.lineTo(-w / 2 + j(3), y);
+    g.closePath();
+  }
+  // a piece of paper: tex = grid | lines | dots | plain
+  function sheet(g, x, y, w, h, a, col, tex, torn, sh) {
+    rot(g, x, y, a, () => {
+      edge(g, w, h, torn); g.save(); g.shadowColor = 'rgba(40,25,10,.18)'; g.shadowBlur = sh == null ? 6 : sh; g.shadowOffsetY = 2; g.fillStyle = col; g.fill(); g.restore();
+      g.save(); g.clip(); g.strokeStyle = 'rgba(60,80,110,.18)'; g.lineWidth = 1; g.fillStyle = 'rgba(60,60,60,.25)';
+      if (tex === 'grid') { for (let i = -w / 2; i < w / 2; i += 14) { g.beginPath(); g.moveTo(i, -h / 2); g.lineTo(i, h / 2); g.stroke(); } for (let i = -h / 2; i < h / 2; i += 14) { g.beginPath(); g.moveTo(-w / 2, i); g.lineTo(w / 2, i); g.stroke(); } }
+      if (tex === 'lines') { for (let i = -h / 2 + 22; i < h / 2; i += 22) { g.beginPath(); g.moveTo(-w / 2, i); g.lineTo(w / 2, i); g.stroke(); } }
+      if (tex === 'dots') { for (let i = -w / 2 + 7; i < w / 2; i += 14) for (let k = -h / 2 + 7; k < h / 2; k += 14) g.fillRect(i, k, 1.4, 1.4); }
+      g.restore();
+    });
+  }
+  function washi(g, x, y, len, a, col, pat) {
+    rot(g, x, y, a, () => {
+      const th = 20; g.beginPath(); g.moveTo(-len / 2, -th / 2);
+      for (let k = 0; k <= 4; k++) g.lineTo(len / 2 + (k % 2 ? -3 : 1), -th / 2 + th * k / 4);
+      for (let k = 4; k >= 0; k--) g.lineTo(-len / 2 + (k % 2 ? 3 : -1), -th / 2 + th * k / 4);
+      g.closePath(); g.globalAlpha = .78; g.fillStyle = col; g.fill(); g.save(); g.clip();
+      g.fillStyle = 'rgba(255,255,255,.55)';
+      if (pat === 'dot') for (let i = -len / 2; i < len / 2; i += 9) for (let k = -6; k <= 6; k += 8) { g.beginPath(); g.arc(i + (k % 16 ? 4 : 0), k, 1.6, 0, 7); g.fill(); }
+      if (pat === 'stripe') for (let i = -len / 2 - 20; i < len / 2; i += 9) { g.beginPath(); g.moveTo(i, -10); g.lineTo(i + 10, 10); g.lineTo(i + 14, 10); g.lineTo(i + 4, -10); g.fill(); }
+      if (pat === 'grid') { g.strokeStyle = 'rgba(255,255,255,.6)'; for (let i = -len / 2; i < len / 2; i += 6) { g.beginPath(); g.moveTo(i, -10); g.lineTo(i, 10); g.stroke(); } }
+      g.restore(); g.globalAlpha = 1;
+    });
+  }
+  // a little printed label strip (cut phrase)
+  function strip(g, t, x, y, o) {
+    o = Object.assign({ font: 'sans', size: 15, bg: C.label, fg: '#fff', a: 0, pad: .45 }, o);
+    rot(g, x, y, o.a, () => {
+      g.font = f(o.font, o.size); const w = g.measureText(t).width + o.size * o.pad * 2, h = o.size * 1.45;
+      g.save(); g.shadowColor = 'rgba(30,20,10,.18)'; g.shadowBlur = 2; g.shadowOffsetY = 1; g.fillStyle = o.bg; g.fillRect(-w / 2, -h / 2, w, h); g.restore();
+      g.fillStyle = o.fg; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, 0, 1);
+    });
+  }
+  // photo with white border and a simple scene
+  function photo(g, x, y, w, h, a, scene, tape) {
+    rot(g, x, y, a, () => {
+      g.save(); g.shadowColor = 'rgba(30,20,10,.22)'; g.shadowBlur = 6; g.shadowOffsetY = 3; g.fillStyle = C.white; g.fillRect(-w / 2, -h / 2, w, h); g.restore();
+      const b = Math.max(6, w * .06), iw = w - b * 2, ih = h - b * (scene.pol ? 3.6 : 2), x0 = -w / 2 + b, y0 = -h / 2 + b;
+      g.save(); g.beginPath(); g.rect(x0, y0, iw, ih); g.clip(); SC[scene.k || scene](g, x0, y0, iw, ih); g.restore();
+    });
+    if (tape) washi(g, x + (R() - .5) * 10, y - h / 2, Math.min(80, w * .6), a + (R() - .5) * .4, tape, R() < .5 ? 'dot' : 'stripe');
+  }
+  const SC = {
+    sky(g, x, y, w, h) { const gr = g.createLinearGradient(0, y, 0, y + h); gr.addColorStop(0, '#9fb3c4'); gr.addColorStop(1, '#e8d9c0'); g.fillStyle = gr; g.fillRect(x, y, w, h); g.fillStyle = '#5d6b58'; g.beginPath(); g.moveTo(x, y + h); g.lineTo(x, y + h * .7); g.quadraticCurveTo(x + w * .3, y + h * .5, x + w * .55, y + h * .72); g.quadraticCurveTo(x + w * .8, y + h * .6, x + w, y + h * .68); g.lineTo(x + w, y + h); g.fill(); },
+    cup(g, x, y, w, h) { g.fillStyle = '#d9c7ab'; g.fillRect(x, y, w, h); g.fillStyle = '#8a6a48'; g.fillRect(x, y + h * .72, w, h * .28); g.fillStyle = '#f5f0e6'; g.beginPath(); g.ellipse(x + w * .5, y + h * .5, w * .22, h * .2, 0, 0, 7); g.fill(); g.fillStyle = '#6b4a2e'; g.beginPath(); g.ellipse(x + w * .5, y + h * .48, w * .16, h * .13, 0, 0, 7); g.fill(); },
+    night(g, x, y, w, h) { g.fillStyle = '#2c3442'; g.fillRect(x, y, w, h); for (let i = 0; i < 14; i++) { g.fillStyle = `rgba(255,236,180,${.4 + R() * .5})`; g.beginPath(); g.arc(x + R() * w, y + h * .45 + R() * h * .5, 1 + R() * 2.5, 0, 7); g.fill(); } g.fillStyle = '#151a22'; g.fillRect(x, y + h * .8, w, h * .2); },
+    window(g, x, y, w, h) { g.fillStyle = '#e6dccb'; g.fillRect(x, y, w, h); g.fillStyle = '#b9cfe0'; g.fillRect(x + w * .2, y + h * .15, w * .6, h * .55); g.strokeStyle = '#f7f2e8'; g.lineWidth = 4; g.strokeRect(x + w * .2, y + h * .15, w * .6, h * .55); g.beginPath(); g.moveTo(x + w * .5, y + h * .15); g.lineTo(x + w * .5, y + h * .7); g.stroke(); g.fillStyle = '#7d9a6a'; g.beginPath(); g.arc(x + w * .7, y + h * .78, w * .12, 0, 7); g.fill(); }
+  };
+  // a cut-out object (sticker with white edge)
+  function cut(g, kind, x, y, s, a) {
+    rot(g, x, y, a, () => {
+      g.scale(s, s);
+      const shape = () => {
+        g.beginPath();
+        if (kind === 'flower') { for (let i = 0; i < 6; i++) { const t = i * Math.PI / 3; g.moveTo(Math.cos(t) * 16 + 10, Math.sin(t) * 16); g.arc(Math.cos(t) * 16, Math.sin(t) * 16, 10, 0, 7); } g.moveTo(10, 0); g.arc(0, 0, 9, 0, 7); g.rect(-2, 18, 4, 40); }
+        if (kind === 'leaf') { g.moveTo(0, -36); g.quadraticCurveTo(28, -8, 0, 36); g.quadraticCurveTo(-28, -8, 0, -36); }
+        if (kind === 'star') for (let i = 0; i < 10; i++) { const r = i % 2 ? 12 : 28, t = i * Math.PI / 5 - Math.PI / 2; i ? g.lineTo(Math.cos(t) * r, Math.sin(t) * r) : g.moveTo(Math.cos(t) * r, Math.sin(t) * r); }
+        if (kind === 'heart') { g.moveTo(0, 26); g.bezierCurveTo(-40, -2, -18, -34, 0, -12); g.bezierCurveTo(18, -34, 40, -2, 0, 26); }
+        if (kind === 'shoe') { g.moveTo(-34, 10); g.lineTo(-30, -14); g.lineTo(-8, -12); g.quadraticCurveTo(10, 0, 32, 4); g.quadraticCurveTo(38, 14, 30, 16); g.lineTo(-34, 16); }
+        if (kind === 'bag') { g.rect(-24, -10, 48, 42); g.moveTo(-12, -10); g.arc(0, -10, 12, Math.PI, 0); }
+        if (kind === 'fish') { g.ellipse(0, 0, 30, 14, 0, 0, 7); g.moveTo(26, 0); g.lineTo(44, -14); g.lineTo(44, 14); }
+        if (kind === 'moth') { g.ellipse(-16, -6, 18, 12, -.5, 0, 7); g.ellipse(16, -6, 18, 12, .5, 0, 7); g.ellipse(-10, 12, 10, 8, .4, 0, 7); g.ellipse(10, 12, 10, 8, -.4, 0, 7); }
+        if (kind === 'key') { g.arc(-20, 0, 12, 0, 7); g.rect(-8, -3, 40, 6); g.rect(22, 3, 4, 8); g.rect(28, 3, 4, 6); }
+        if (kind === 'cherry') { g.arc(-10, 14, 11, 0, 7); g.moveTo(24, 16); g.arc(14, 16, 11, 0, 7); g.moveTo(-8, 4); g.quadraticCurveTo(0, -24, 10, -30); g.lineTo(12, -28); g.quadraticCurveTo(14, -6, 16, 6); }
+      };
+      const col = { flower: '#d98f86', leaf: '#7f9a62', star: '#e2b84a', heart: '#c4473a', shoe: '#5b3a28', bag: '#b79b73', fish: '#8aa3b8', moth: '#a58a6a', key: '#b0a28a', cherry: '#b8322b' }[kind];
+      g.save(); g.shadowColor = 'rgba(30,20,10,.25)'; g.shadowBlur = 3; g.shadowOffsetY = 1.5; g.strokeStyle = '#fff'; g.lineWidth = 7; g.lineJoin = 'round'; shape(); g.stroke(); g.restore();
+      shape(); g.fillStyle = col; g.fill();
+      if (kind === 'flower') { g.fillStyle = '#f2d36b'; g.beginPath(); g.arc(0, 0, 7, 0, 7); g.fill(); }
+    });
+  }
+  function hand(g, lines, x, y, size, col, lh) { g.fillStyle = col || C.ink; g.font = f('hand', size); g.textAlign = 'left'; g.textBaseline = 'alphabetic'; lines.forEach((t, i) => g.fillText(t, x, y + i * (lh || size * 1.15))); }
+  function ticket(g, x, y, w, h, a, col, title, sub) {
+    rot(g, x, y, a, () => {
+      g.beginPath(); g.moveTo(-w / 2, -h / 2); g.lineTo(w / 2, -h / 2); g.lineTo(w / 2, -6); g.arc(w / 2, 0, 6, -Math.PI / 2, Math.PI / 2, true); g.lineTo(w / 2, h / 2); g.lineTo(-w / 2, h / 2); g.lineTo(-w / 2, 6); g.arc(-w / 2, 0, 6, Math.PI / 2, -Math.PI / 2, true); g.closePath();
+      g.save(); g.shadowColor = 'rgba(30,20,10,.2)'; g.shadowBlur = 4; g.shadowOffsetY = 2; g.fillStyle = col; g.fill(); g.restore();
+      g.setLineDash([3, 3]); g.strokeStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.moveTo(w / 2 - 40, -h / 2 + 4); g.lineTo(w / 2 - 40, h / 2 - 4); g.stroke(); g.setLineDash([]);
+      g.fillStyle = C.ink; g.textAlign = 'left'; g.textBaseline = 'middle'; g.font = f('grot', Math.min(22, h * .3)); g.fillText(title, -w / 2 + 12, -h * .12);
+      g.font = f('mono', 11); g.fillText(sub, -w / 2 + 12, h * .26);
+      g.save(); g.translate(w / 2 - 20, 0); g.rotate(-Math.PI / 2); g.font = f('mono', 10); g.textAlign = 'center'; g.fillText('No 0418', 0, 0); g.restore();
+    });
+  }
+  function barcode(g, x, y, w, h) { let cx = x; while (cx < x + w) { const bw = R() < .5 ? 1.2 : 2.6; g.fillStyle = C.ink; g.fillRect(cx, y, bw, h); cx += bw + 1 + R() * 2; } }
+  function ring(g, cx, cy, rx, ry, col) { g.save(); g.strokeStyle = col || C.red; g.lineWidth = 2.6; g.lineCap = 'round'; g.beginPath(); for (let t = -.3; t <= Math.PI * 2 + .35; t += .1) g.lineTo(cx + Math.cos(t) * rx * (1 + t * .012), cy + Math.sin(t) * ry * (1 + t * .01)); g.stroke(); g.restore(); }
+  // ransom-style word: each letter on its own scrap
+  function ransom(g, word, x, y, size, seed) {
+    sd = seed; let cx = x; const fonts = ['grot', 'serif', 'type', 'sans', 'ital', 'mono'], bgs = [C.white, C.ink, C.butter, C.blush, C.white, C.blue, C.sage, '#e9e3d4'];
+    [...word].forEach((ch) => {
+      if (ch === ' ') { cx += size * .45; return; }
+      const fo = fonts[Math.floor(R() * fonts.length)], s = size * (.85 + R() * .35), bgc = bgs[Math.floor(R() * bgs.length)], fg = bgc === C.ink ? '#fff' : (R() < .25 ? C.red : C.ink);
+      g.font = f(fo, s); const w = g.measureText(ch).width + s * .28, h = s * 1.15, a = (R() - .5) * .22, yy = y + (R() - .5) * size * .2;
+      rot(g, cx + w / 2, yy, a, () => { g.save(); g.shadowColor = 'rgba(30,20,10,.2)'; g.shadowBlur = 2; g.shadowOffsetY = 1; g.fillStyle = bgc; g.fillRect(-w / 2, -h / 2, w, h); g.restore(); g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ch, 0, s * .05); });
+      cx += w + 2;
+    });
+    return cx;
+  }
+
+  const D = {
+    /* ---------- set 1: everyday journal ---------- */
+    day(g) {
+      bg(g, '#efe8d6'); const P = {};
+      sheet(g, 160, 300, 270, 330, -.03, C.butter, 'plain', false);
+      sheet(g, 430, 470, 280, 380, .025, C.sage, 'grid', false);
+      sheet(g, 170, 640, 260, 220, .02, C.white, 'lines', true);
+      // date header from ticket numbers
+      ransom(g, 'AUG 19', 52, 74, 38, 4); P.t = [40, 58];
+      hand(g, ['on the', 'flight'], 330, 62, 30);
+      photo(g, 470, 150, 150, 120, .05, 'sky', C.blue); P.i = [545, 95];
+      photo(g, 120, 210, 120, 120, -.06, 'cup', null);
+      hand(g, ['the gate moved twice,', 'so I read the whole', 'menu out loud and', 'waited by the window.'], 50, 330, 22);
+      hand(g, ['first time flying alone.', 'the clouds looked like', 'folded paper, and the', 'lady next to me', 'shared her oranges.', 'landed at 6.'], 320, 380, 22);
+      const ph = [['we kept looking up', -.02, 150, 290], ['tell your friends', .03, 430, 300], ['the smallest place', -.04, 480, 560], ['quietly, again', .02, 160, 560], ['somewhere warm', -.02, 360, 650]];
+      ph.forEach(([t, a, x, y], i) => strip(g, t, x, y, { a, bg: i % 2 ? C.label : '#5f6d80', size: 14 })); P.p = [52, 292];
+      ticket(g, 430, 720, 240, 74, -.04, '#e9dcc3', 'GATE 23', '2025-08-19  06:10'); P.k = [315, 690];
+      photo(g, 120, 690, 110, 90, .08, 'night', '#d7b0a8');
+      washi(g, 160, 138, 120, -.1, '#9fb2c6', 'dot'); washi(g, 440, 282, 110, .08, '#d9a9a0', 'stripe');
+      cut(g, 'star', 290, 220, .7, .2); cut(g, 'leaf', 560, 620, .7, .5); cut(g, 'heart', 270, 760, .5, -.2);
+      return P;
+    },
+    week(g) {
+      bg(g, '#f6f2e8'); const P = {};
+      g.fillStyle = C.ink; g.font = f('mono', 13); g.textAlign = 'left'; g.fillText('PLAN OF WEEK', 40, 50);
+      ransom(g, 'slow', 380, 50, 34, 9); P.w = [366, 32];
+      g.strokeStyle = 'rgba(0,0,0,.25)'; g.lineWidth = 1;
+      const days = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'], objs = ['flower', 'bag', 'shoe', 'cherry', 'key', 'moth', 'leaf'];
+      days.forEach((d, i) => {
+        const c = i < 4 ? 0 : 1, r = i < 4 ? i : i - 4, x = 40 + c * 270, y = 80 + r * 172, w = 250, h = 160;
+        g.strokeRect(x, y, w, h);
+        strip(g, d, x + 30, y + 16, { font: 'grot', size: 13, bg: i % 3 ? C.white : C.ink, fg: i % 3 ? C.ink : '#fff', a: (R() - .5) * .1 });
+        strip(g, String(6 + i), x + 70, y + 16, { font: 'type', size: 14, bg: C.butter, fg: C.ink, a: (R() - .5) * .2 });
+        hand(g, [['coffee chat', 'library, then rain', 'new shoes!', 'class 3pm', 'lost my key', 'nothing, nice', 'call home'][i], ['', 'read 40 pages', '', 'cherries 2.40', '', '', 'pack bag'][i]], x + 14, y + 62, 21);
+        cut(g, objs[i], x + w - 52, y + h - 52, .9, (R() - .5) * .4);
+        if (i === 2) P.o = [x + w - 92, y + h - 92];
+        if (i === 0) P.d = [x + 122, y + 16];
+      });
+      sheet(g, 445, 705, 230, 120, .04, C.blush, 'grid', true);
+      hand(g, ['this week I found:', 'a key, a moth, cherries'], 345, 690, 22);
+      washi(g, 445, 646, 120, -.08, '#b9a7cf', 'grid');
+      return P;
+    },
+    outing(g) {
+      bg(g, '#ece4d2'); const P = {};
+      sheet(g, 300, 400, 520, 640, -.01, C.white, 'dots', false, 4);
+      ransom(g, 'MUSEUM', 70, 110, 52, 21); P.t = [56, 86];
+      hand(g, ['sat. 14 dec, with Tianchen'], 72, 165, 26);
+      ticket(g, 220, 250, 300, 96, -.05, '#d9c6a3', 'ADMIT ONE', 'GALLERY 3 · 11:40'); P.k = [72, 205];
+      ticket(g, 410, 350, 260, 84, .06, C.blush, 'TEA ROOM', 'TABLE 4 · 2 x 3.50');
+      photo(g, 160, 430, 170, 200, -.07, { k: 'window', pol: true }, C.butter);
+      hand(g, ['room 3'], 105, 520, 22, '#555');
+      rot(g, 420, 560, .05, () => { g.fillStyle = C.blue; g.fillRect(-110, -70, 220, 140); g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.moveTo(-100, 40); g.quadraticCurveTo(-40, -30, 10, 10); g.quadraticCurveTo(50, 40, 100, -50); g.stroke(); g.fillStyle = C.red; g.beginPath(); g.arc(10, 10, 6, 0, 7); g.fill(); g.fillStyle = C.ink; g.font = f('mono', 11); g.fillText('NORTH WING', -96, -54); });
+      P.m = [312, 492];
+      strip(g, '2:15 pm', 420, 655, { font: 'type', size: 18, bg: C.white, fg: C.ink, a: -.05 }); P.n = [350, 655];
+      strip(g, 'do not touch the glass', 210, 690, { size: 14, a: .03 });
+      barcode(g, 70, 720, 120, 30); cut(g, 'moth', 520, 720, .8, .2); washi(g, 300, 80, 140, .03, '#c7b8a0', 'stripe');
+      return P;
+    },
+    /* ---------- set 2: found poems ---------- */
+    letters(g) {
+      bg(g, '#efe9dc'); const P = {};
+      ransom(g, 'it is crazy', 60, 140, 50, 31); ransom(g, 'how small', 90, 230, 54, 32); ransom(g, 'things stay', 50, 320, 50, 33); ransom(g, 'with you', 120, 410, 56, 34);
+      P.l = [46, 108]; P.c = [118, 370];
+      cut(g, 'star', 520, 120, .6, .3); cut(g, 'heart', 70, 470, .5, -.3); cut(g, 'star', 520, 420, .45, .1);
+      hand(g, ['found on a bus ad, a candy wrapper,', 'two magazines and a seed packet'], 80, 560, 24, '#555');
+      washi(g, 300, 640, 260, -.04, '#e3b9b1', 'dot');
+      ransom(g, 'XOX', 420, 720, 30, 7);
+      return P;
+    },
+    strips(g) {
+      bg(g, '#b9c6a9'); const P = {};
+      const lines = ['I once spoke to the sun', 'about', 'something you want to know', 'when', 'was enough', 'what about hope', 'answer to', 'the word', 'why'];
+      lines.forEach((t, i) => { const x = 80 + (i % 3) * 60 + R() * 60, y = 90 + i * 72; g.font = f(i % 2 ? 'ital' : 'serif', 20); const w = g.measureText(t).width + 18; sheet(g, x + w / 2, y, w, 32, (R() - .5) * .05, C.white, 'plain', true, 3); g.fillStyle = C.ink; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, x + w / 2, y + 1); });
+      P.s = [70, 66];
+      washi(g, 500, 60, 120, .5, '#f0e2a2', 'stripe'); cut(g, 'moth', 480, 640, 1.1, -.2);
+      hand(g, ['page 12, a library', 'book I had to return'], 380, 760, 22, '#3e4a35'); P.b = [565, 150];
+      return P;
+    },
+    circle(g) {
+      bg(g, '#efe8d8'); const P = {};
+      sheet(g, 300, 400, 470, 650, .015, '#f8f4ea', 'plain', false, 5); P.g = [80, 90];
+      g.fillStyle = '#3a3630'; g.font = f('serif', 19); g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+      const words = 'the city slept late that summer and nobody asked where the river went when the lights came on in every window the small things held their breath and waited for someone to notice them again one morning the bakery opened early and the whole street smelled of something warm'.split(' ');
+      let x = 90, y = 120; const keep = { slept: 1, river: 1, small: 1, waited: 1, warm: 1 }; const kp = [];
+      words.concat(words, words).forEach((w) => { const ww = g.measureText(w + ' ').width; if (x + ww > 505) { x = 90; y += 40; } if (y > 700) return; g.fillStyle = '#3a3630'; g.fillText(w, x, y); if (keep[w] && !kp.find((k) => k.w === w)) kp.push({ w, x, y, ww }); x += ww; });
+      kp.forEach((k, i) => { ring(g, k.x + k.ww / 2 - 3, y = k.y - 5, k.ww / 2 + 6, 15); if (i < kp.length - 1) { g.strokeStyle = C.red; g.lineWidth = 1.6; g.beginPath(); g.moveTo(k.x + k.ww / 2, k.y + 10); g.lineTo(kp[i + 1].x + kp[i + 1].ww / 2, kp[i + 1].y - 20); g.stroke(); } });
+      const lk = kp[kp.length - 1]; P.c = [566, lk.y - 6];
+      washi(g, 300, 80, 150, -.03, '#c9b99c', 'grid'); cut(g, 'leaf', 520, 720, .8, .4);
+      return P;
+    },
+    /* ---------- set 3: collections ---------- */
+    tags(g) {
+      bg(g, '#e9e3d6'); const P = {};
+      hand(g, ['prices of a good week'], 50, 70, 34);
+      const tg = [['1.50', C.white, 'grot'], ['SALE', C.red, 'grot'], ['$9.99', C.butter, 'mono'], ['USED', '#9fc3a2', 'sans'], ['REDUCED', C.blush, 'type'], ['2.49', C.blue, 'grot'], ['NO. 37', C.white, 'type'], ['½ OFF', '#f2c24f', 'grot'], ['4.50', C.lilac, 'mono']];
+      tg.forEach(([t, col, fo], i) => { const c = i % 3, r = Math.floor(i / 3), x = 120 + c * 180 + (R() - .5) * 20, y = 170 + r * 150 + (R() - .5) * 20; rot(g, x, y, (R() - .5) * .25, () => { g.save(); g.shadowColor = 'rgba(30,20,10,.2)'; g.shadowBlur = 3; g.shadowOffsetY = 2; g.fillStyle = col; g.beginPath(); g.roundRect(-70, -42, 140, 84, 10); g.fill(); g.restore(); g.fillStyle = col === C.red ? '#fff' : C.ink; g.font = f(fo, 28); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, 0, -4); g.font = f('mono', 9); g.fillText('ITEM ' + (100 + i * 7), 0, 26); }); if (i === 0) P.p = [x - 70, y - 44]; if (i === 4) P.s = [x - 70, y - 44]; });
+      for (let i = 0; i < 3; i++) { rot(g, 140 + i * 170, 650, (R() - .5) * .1, () => { g.fillStyle = C.white; g.fillRect(-70, -36, 140, 72); barcode(g, -60, -26, 120, 36); g.fillStyle = C.ink; g.font = f('mono', 10); g.fillText('4 901234 56789' + i, -58, 24); }); }
+      P.n = [70, 610];
+      washi(g, 300, 740, 300, .02, '#c9c1ae', 'stripe');
+      return P;
+    },
+    mixtape(g) {
+      bg(g, '#ece6d8'); const P = {};
+      rot(g, 300, 210, -.02, () => { g.fillStyle = '#2a2a2a'; g.beginPath(); g.roundRect(-230, -130, 460, 260, 14); g.fill(); g.fillStyle = '#e9e1cf'; g.fillRect(-200, -100, 400, 110); g.fillStyle = '#d6c8a8'; g.fillRect(-200, -100, 400, 22); g.fillStyle = '#1d1d1d'; g.fillRect(-110, 30, 220, 70); [-60, 60].forEach((cx) => { g.fillStyle = '#e9e1cf'; g.beginPath(); g.arc(cx, 65, 22, 0, 7); g.fill(); g.fillStyle = '#2a2a2a'; g.beginPath(); g.arc(cx, 65, 8, 0, 7); g.fill(); }); });
+      hand(g, ['for slow mornings'], 120, 196, 34); P.t = [110, 160];
+      washi(g, 90, 90, 110, -.5, '#d9a9a0', 'dot'); washi(g, 520, 330, 110, .4, '#9fb2c6', 'stripe');
+      sheet(g, 300, 590, 460, 380, .015, C.white, 'lines', true);
+      const tr = [['open late', 'mono', C.butter], ['see you soon', 'sans', C.white], ['soft rain', 'type', C.blush], ['no refunds', 'grot', C.ink], ['merci beaucoup', 'ital', C.blue], ['the long way', 'serif', C.white]];
+      tr.forEach(([t, fo, col], i) => { const y = 440 + i * 50; g.fillStyle = C.ink; g.font = f('hand', 26); g.textAlign = 'left'; g.fillText((i + 1) + '.', 100, y + 8); strip(g, t, 220, y, { font: fo, size: fo === 'grot' ? 16 : 19, bg: col, fg: col === C.ink ? '#fff' : C.ink, a: (R() - .5) * .06 }); });
+      P.p = [86, 416];
+      strip(g, '45 min', 470, 450, { font: 'mono', size: 18, bg: C.white, fg: C.ink, a: .08 }); strip(g, '02:17', 470, 560, { font: 'type', size: 20, bg: C.butter, fg: C.ink, a: -.06 }); P.n = [540, 418];
+      cut(g, 'cherry', 480, 700, .9, .1);
+      return P;
+    },
+    specimen(g) {
+      bg(g, '#f1ecdf'); const P = {};
+      g.fillStyle = C.ink; g.font = f('type', 22); g.textAlign = 'left'; g.fillText('FIELD NOTES · things that still live', 40, 60);
+      const it = [['fish', 'so the part of you'], ['moth', 'that still'], ['leaf', 'lives'], ['flower', 'inside'], ['cherry', 'of me'], ['key', 'I will'], ['shoe', 'enjoy'], ['star', 'it too']];
+      it.forEach(([k, w], i) => { const c = i % 2, r = Math.floor(i / 2), x = 150 + c * 280, y = 150 + r * 160; cut(g, k, x, y, 1.6, (R() - .5) * .5); strip(g, w, x + (c ? -30 : 40), y + 56, { font: i % 2 ? 'ital' : 'serif', size: 18, bg: '#fffdf6', fg: C.ink, a: (R() - .5) * .1 }); g.strokeStyle = 'rgba(0,0,0,.4)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x + 30, y - 10); g.lineTo(x + 70, y - 40); g.stroke(); g.fillStyle = '#555'; g.font = f('hand', 18); g.fillText('no. ' + (i + 1), x + 72, y - 42); if (i === 0) { P.o = [x - 50, y - 40]; P.w = [x - 52, y + 56]; } });
+      return P;
+    }
+  };
+  const cache = {};
+  function draw(canvas, id, cssW) {
+    const k = Math.min(2, window.devicePixelRatio || 1) * cssW / W;
+    canvas.width = Math.round(W * k); canvas.height = Math.round(H * k); canvas.style.width = cssW + 'px'; canvas.style.height = Math.round(cssW * H / W) + 'px';
+    const g = canvas.getContext('2d'); g.setTransform(k, 0, 0, k, 0, 0); sd = 5; const P = D[id](g); cache[id] = P; return P;
+  }
+  function pins(id) { if (!cache[id]) draw(document.createElement('canvas'), id, 60); const o = {}; Object.entries(cache[id]).forEach(([k, v]) => { o[k] = [v[0] / W, v[1] / H]; }); return o; }
+  return { draw, pins, W, H };
+})();
+
 /* ---------- WANTED list ---------- */
 function wantedState() { state.board.wanted = state.board.wanted || {}; return state.board.wanted; }
 function renderWanted(box) {
   box.textContent = '';
   const chips = el('div', 'chips'); chips.setAttribute('role', 'group'); chips.setAttribute('aria-label', 'Recipe');
-  [['', 'None'], ['mixtape', 'Mixtape'], ['sticky', 'Sticky wall'], ['specimen', 'Evidence tags']].forEach(([id, name]) => {
+  [['', 'None'], ['day', 'Day page'], ['week', 'Week spread'], ['outing', 'Outing'], ['-'], ['letters', 'Cut letters'], ['strips', 'Strip poem'], ['circle', 'Circled page']].forEach(([id, name]) => {
+    if (id === '-') { chips.appendChild(el('span', 'grp')); return; }
     const b = el('button', 'chip', name); b.type = 'button'; b.setAttribute('aria-pressed', String((state.board.recipe || '') === id));
     b.addEventListener('click', () => applyRecipe(id)); chips.appendChild(b);
   });
@@ -2939,8 +3225,14 @@ function renderWanted(box) {
   if (!rc) { return; }
   const ws = wantedState(); ws[state.board.recipe] = ws[state.board.recipe] || {};
   const done = ws[state.board.recipe];
+  const refId = state.board.recipe, ref = el('div', 'w-ref'), rcv = document.createElement('canvas');
+  ref.appendChild(rcv); box.appendChild(ref);
+  const refFonts = window.__refFonts || (window.__refFonts = Promise.race([Promise.all(['30px "Archivo Black"', '30px "Special Elite"', '500 30px Caveat', '700 30px Caveat', '700 30px "Libre Caslon Text"', 'italic 30px "Libre Caslon Text"', '500 30px "IBM Plex Mono"', '700 30px Inter'].map((x) => document.fonts.load(x).catch(() => null))), new Promise((r) => setTimeout(r, 2500))]));
+  REF.draw(rcv, refId, 340); refFonts.then(() => REF.draw(rcv, refId, Math.max(260, ref.clientWidth || 340)));
+  const pins = REF.pins(refId);
+  ref.title = 'Example'; ref.addEventListener('click', () => { const z = el('div'); z.id = 'refZoom'; const c = document.createElement('canvas'); z.appendChild(c); document.body.appendChild(z); REF.draw(c, refId, Math.min(600, innerWidth - 40, innerHeight * .88 * REF.W / REF.H)); z.addEventListener('click', () => z.remove()); });
   const ul = el('ul', 'w-list');
-  rc.wanted.forEach((w) => {
+  rc.wanted.forEach((w, wi) => {
     const have = w.auto ? w.auto(state.pieces) : null;
     const checked = have != null ? have >= w.need || !!done[w.id] : !!done[w.id];
     const li = el('li'); if (checked) li.className = 'done';
@@ -2949,11 +3241,13 @@ function renderWanted(box) {
     const t = el('div', 'w-text'); t.append(el('span', 'w-label', w.label));
     const meta = el('span', 'w-where', 'look on: ' + w.where + (have != null ? ' · found ' + Math.min(have, w.need) + '/' + w.need : ''));
     t.appendChild(meta);
+    if (pins[w.id]) { const p = el('span', 'pin', String(wi + 1)); p.style.left = pins[w.id][0] * 100 + '%'; p.style.top = pins[w.id][1] * 100 + '%'; ref.appendChild(p); const hi = (v) => { li.classList.toggle('on', v); p.classList.toggle('on', v); }; t.addEventListener('mouseenter', () => hi(true)); t.addEventListener('mouseleave', () => hi(false)); t.addEventListener('click', () => { const v = !li.classList.contains('on'); ul.querySelectorAll('li.on').forEach((x) => x.classList.remove('on')); ref.querySelectorAll('.pin.on').forEach((x) => x.classList.remove('on')); hi(v); }); }
+    if (!checked) { b.textContent = String(wi + 1); b.classList.add('num'); }
     li.append(b, t); ul.appendChild(li);
   });
   box.appendChild(ul);
   const left = rc.wanted.filter((w) => { const h = w.auto ? w.auto(state.pieces) : null; return !((h != null && h >= w.need) || done[w.id]); });
-  box.appendChild(el('p', 'w-note', left.length ? 'Still missing: ' + left.map((w) => w.label.replace(/^\d+(–\d+)? /, '')).join(', ') + '.' : 'Everything on the list is found. Go play on the Desk.'));
+  box.appendChild(el('p', 'w-note', left.length ? 'Still missing: ' + left.map((w) => w.label.replace(/^\d+(–\d+)?\+? /, '').replace(/^./, (c) => c.toLowerCase())).join(', ') + '.' : 'Everything on the list is found. Go play on the Desk.'));
 }
 function renderRecipeUI() {
   ['#wantedCollect'].forEach((sel) => { const b = $(sel); if (b) renderWanted(b); });
