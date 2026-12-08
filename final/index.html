@@ -996,6 +996,20 @@ body.desk-zoomed #view-compose { overflow-x: auto; }
 .wanted .chips .grp { flex-basis: 100%; height: 0; }
 #refZoom { position: fixed; inset: 0; z-index: 9000; background: rgba(20,20,20,.72); display: grid; place-items: center; padding: 20px; cursor: zoom-out; }
 #refZoom canvas { max-height: 88vh; width: auto !important; max-width: 100%; height: auto !important; }
+
+/* v31: collecting list opens wide on desktop: sample page left, styles + list right */
+@media (min-width: 900px) {
+  .wanted-wrap[open] { max-width: none; width: min(760px, calc(100vw - 150px)); position: relative; z-index: 6; }
+  .wanted-wrap[open] > .wanted { display: grid; grid-template-columns: 270px minmax(0, 1fr); column-gap: 28px; max-width: none; width: 100%; row-gap: 10px; align-items: start; box-shadow: 0 10px 30px rgba(0,0,0,.14) !important; }
+  .wanted-wrap[open] > .wanted > * { grid-column: 2; }
+  .wanted-wrap[open] > .wanted > .w-ref { grid-column: 1; grid-row: 1 / span 6; margin: 0; }
+  .wanted-wrap[open] > .wanted:not(:has(.w-ref)) { display: block; width: max-content; max-width: 100%; }
+}
+</style>
+<script>
+document.addEventListener('toggle', (e) => { const w = e.target; if (!(w instanceof HTMLElement) || !w.classList.contains('wanted-wrap') || !w.open) return; setTimeout(() => w.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 60); }, true);
+</script>
+<style>
 </style>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
